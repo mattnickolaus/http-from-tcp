@@ -60,14 +60,14 @@ func main() {
 
 	listener, err := net.Listen("tcp", port)
 	if err != nil {
-		log.Fatalf("Could listen on port %s: %s\n", port, err)
+		log.Fatalf("Could not listen on port %s: %s\n", port, err)
 	}
 	defer listener.Close()
 
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			log.Fatalf("Could accept connection: %s\n", err)
+			log.Fatalf("Could not accept connection: %s\n", err)
 		}
 		fmt.Println("Connection Accepted")
 
