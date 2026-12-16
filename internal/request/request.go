@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 )
 
@@ -40,11 +39,11 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 
 	for r.state != done {
 
-		newBufSize := bufferSize
-		for i := 2; readToIndex >= len(buf); i *= i {
-			newBufSize = bufferSize * i
+		if readToIndex >= len(buf) {
+			newBuf := make([]byte, len(buf)*2)
+			copy(newBuf, buf)
+			buf = newBuf
 		}
-		buf = slices.Grow(buf, newBufSize)
 
 		// read into the buffer
 		numBytesRead, err := reader.Read(buf[readToIndex:])
@@ -63,9 +62,10 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 			return nil, err
 		}
 
-		// ...
-		// Delete the parsedBytes from the buffer
+		// delete the parsed bytes
+		copy(buf, buf[numBytesParsed:])
 
+		readToIndex -= numBytesParsed
 	}
 
 	return r, nil
