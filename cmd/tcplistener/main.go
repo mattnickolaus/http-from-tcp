@@ -1,57 +1,12 @@
 package main
 
 import (
-	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net"
-	"strings"
+
+	"github.com/mattnickolaus/http-from-tcp/internal/request"
 )
-
-func getLinesChannel(conn net.Conn) <-chan string {
-	ch := make(chan string)
-
-	go func() {
-		defer conn.Close()
-		defer close(ch)
-
-		buf := make([]byte, 8)
-		line := ""
-
-		for {
-			n, err := conn.Read(buf)
-			if err != nil {
-				if len(line) != 0 {
-					ch <- fmt.Sprintf("%s", line)
-				}
-				if errors.Is(err, io.EOF) {
-					break
-				}
-
-				fmt.Printf("error: %s\n", err.Error())
-				return
-			}
-
-			data := buf[:n]
-
-			parts := strings.Split(string(data), "\n")
-			parts_len := len(parts)
-
-			for i, p := range parts {
-				if i == (parts_len - 1) {
-					line += p
-					continue
-				}
-				ch <- fmt.Sprintf("%s%s", line, p)
-				line = ""
-			}
-
-		}
-	}()
-
-	return ch
-}
 
 // const inputFilePath = "./messages.txt"
 const port = ":42069"
@@ -71,10 +26,15 @@ func main() {
 		}
 		fmt.Println("Connection Accepted")
 
-		lines_ch := getLinesChannel(conn)
-		for line := range lines_ch {
-			fmt.Printf("%s\n", line)
+		req, err := request.RequestFromReader(conn)
+		if err != nil {
+			log.Fatalf("Could not get request from listner connection: %s\n", err)
 		}
+
+		fmt.Printf("Request line:\n")
+		fmt.Printf("- Method: %s\n", req.RequestLine.Method)
+		fmt.Printf("- Target: %s\n", req.RequestLine.RequestTarget)
+		fmt.Printf("- Version: %s\n", req.RequestLine.HttpVersion)
 
 		fmt.Println("Connection has been closed")
 	}
